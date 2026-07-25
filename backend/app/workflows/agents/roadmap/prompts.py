@@ -31,6 +31,7 @@ Create a learning roadmap of AT MOST {max_weeks} week(s). For each week, include
 - "focus" (one sentence describing the week)
 - "skills_covered" (list of skills addressed)
 - "course_ids" (list of course_ids from the catalogue above)
+- "youtube_search_queries" (list of 2-3 highly specific search terms to find long-form > 30m tutorials on YouTube for these skills. E.g., 'Python full course freeCodeCamp')
 - "activities" (list of 2-3 practical exercises or milestones)
 
 Respect the priority order above: cover the highest-priority skill gaps first.

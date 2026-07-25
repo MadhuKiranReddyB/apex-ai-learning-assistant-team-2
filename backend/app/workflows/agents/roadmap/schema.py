@@ -11,6 +11,12 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
+class YouTubeVideoSchema(BaseModel):
+    """A YouTube video recommendation provided by the LLM."""
+    title: str = Field(..., description="The title of the YouTube video")
+    url: str = Field(..., description="The URL of the YouTube video")
+
+
 class RoadmapWeekSchema(BaseModel):
     """A single week of the learning plan, as returned by the LLM."""
 
@@ -18,6 +24,7 @@ class RoadmapWeekSchema(BaseModel):
     focus: str
     skills_covered: List[str] = Field(default_factory=list)
     course_ids: List[str] = Field(default_factory=list)
+    youtube_search_queries: List[str] = Field(default_factory=list)
     activities: List[str] = Field(default_factory=list)
 
 
