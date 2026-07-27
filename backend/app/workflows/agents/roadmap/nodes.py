@@ -10,6 +10,11 @@ Flow: retrieve_courses → generate_plan → enrich_plan
 
 from typing import List
 from uuid import UUID
+import asyncio
+import urllib.request
+import urllib.parse
+import re
+import json
 
 from langchain_core.messages import SystemMessage, HumanMessage
 
@@ -165,6 +170,33 @@ async def node_generate_plan(state: RoadmapState) -> dict:
     return {"llm_plan": plan}
 
 
+def _search_youtube(query: str) -> dict | None:
+    try:
+        url = 'https://www.youtube.com/results?search_query=' + urllib.parse.quote(query)
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        html = urllib.request.urlopen(req).read().decode('utf-8')
+        
+        match = re.search(r'var ytInitialData = (.*?);</script>', html)
+        if match:
+            data = json.loads(match.group(1))
+            contents = data['contents']['twoColumnSearchResultsRenderer']['primaryContents']['sectionListRenderer']['contents'][0]['itemSectionRenderer']['contents']
+            for item in contents:
+                if 'videoRenderer' in item:
+                    video = item['videoRenderer']
+                    raw_title = video['title']['runs'][0]['text']
+                    
+                    # Remove emojis and non-ascii characters
+                    clean_title = re.sub(r'[^\x00-\x7F]+', '', raw_title).strip()
+                    
+                    return {
+                        "title": clean_title,
+                        "url": f"https://www.youtube.com/watch?v={video['videoId']}"
+                    }
+    except Exception as e:
+        logger.error("YouTube search failed for query '%s': %s", query, e)
+    return None
+
+
 async def node_enrich_plan(state: RoadmapState) -> dict:
     """Maps the LLM's course_ids back to full course objects and builds the final
     plan dict matching the API ``RoadmapPlan`` schema."""
@@ -194,6 +226,13 @@ async def node_enrich_plan(state: RoadmapState) -> dict:
                     "url": source.get("url"),
                 }
             )
+            
+        youtube_videos = []
+        for query in week.get("youtube_search_queries", []):
+            result = await asyncio.to_thread(_search_youtube, query)
+            if result:
+                youtube_videos.append(result)
+
         enriched_weeks.append(
             {
                 "week": week.get("week_number"),
@@ -201,6 +240,7 @@ async def node_enrich_plan(state: RoadmapState) -> dict:
                 "skills": week.get("skills_covered", []),
                 "activities": week.get("activities", []),
                 "courses": enriched_courses,
+                "youtube_videos": youtube_videos,
             }
         )
 

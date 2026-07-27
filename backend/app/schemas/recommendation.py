@@ -30,6 +30,12 @@ class RoadmapCourseRef(BaseModel):
     skills_taught: List[str] = Field(default_factory=list)
 
 
+class YouTubeVideoRef(BaseModel):
+    """A YouTube video recommended for a week's curriculum."""
+    title: str
+    url: str
+
+
 class WeekPlan(BaseModel):
     """One week of the learning roadmap."""
 
@@ -37,6 +43,7 @@ class WeekPlan(BaseModel):
     focus: str
     skills: List[str] = Field(default_factory=list)
     courses: List[RoadmapCourseRef] = Field(default_factory=list)
+    youtube_videos: List[YouTubeVideoRef] = Field(default_factory=list)
     activities: List[str] = Field(default_factory=list)
 
 
